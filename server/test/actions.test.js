@@ -170,14 +170,15 @@ test('update：重算稅額、可改日期／科目／發票；沒帶的欄位�
   } finally { s.cleanup(); }
 });
 
-test('單號撞號保護：日期被改到別月後再 create 不會重複單號', () => {
+test('單號撞號保護：別家店已佔用的單號會被跳過（單號是全域主鍵）', () => {
   const s = setup();
   try {
-    const a = s.call('create', mk()).row, b = s.call('create', mk()).row, c = s.call('create', mk()).row;
-    s.call('update', { id: b.id, date: '2026-11-02' });   // 10 月剩 001、003；count+1 = 3 會撞
+    const a = s.call('create', mk()).row, b = s.call('create', mk()).row;
+    // 別家店在同月佔走 003（歷史上日期被改到別月、或多店共用月份前綴都會造成這種撞號）
+    s.db.prepare("INSERT INTO rows (id, store, date, kind, subject, name, amount, seq, created_at) VALUES ('2026-10-003', 'ZZZ', '2026-10-09', '支出', '瓦斯', 'x', 1, 1, 't')").run();
     const d = s.call('create', mk());
     assert.strictEqual(d.ok, true); assert.strictEqual(d.row.id, '2026-10-004');
-    assert.deepStrictEqual([a.id, c.id], ['2026-10-001', '2026-10-003']);
+    assert.deepStrictEqual([a.id, b.id], ['2026-10-001', '2026-10-002']);
   } finally { s.cleanup(); }
 });
 

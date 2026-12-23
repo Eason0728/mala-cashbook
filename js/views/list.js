@@ -19,13 +19,28 @@
     return kind === '收入' ? s.incomeSubjects : s.expenseSubjects;
   }
 
+  // 這筆帳所在月份的第一天與最後一天（日期欄只讓選本月：跨月修改後端不收，要換月份請作廢後重記）
+  function monthBounds(date) {
+    var y = Number(String(date).slice(0, 4)), m = Number(String(date).slice(5, 7));
+    var last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    var ym = String(date).slice(0, 7);
+    return { min: ym + '-01', max: ym + '-' + (last < 10 ? '0' : '') + last };
+  }
+
   function editForm(r) {
-    var opts = subjectsFor(r.kind).map(function (s) {
+    var list = subjectsFor(r.kind) || [];
+    var opts = list.map(function (s) {
       return '<option value="' + esc(s) + '"' + (s === r.subject ? ' selected' : '') + '>' + esc(s) + '</option>';
     }).join('');
+    // 會計刪掉或改名某科目後，舊帳的科目不在清單裡：不能讓下拉悄悄跳到第一個科目、存檔就把科目改掉。
+    // 補一個「原科目（此科目已停用）」選項放最前面並選取，值仍是原科目名；店長要改科目可自己選別的。
+    if (list.indexOf(r.subject) < 0) {
+      opts = '<option value="' + esc(r.subject) + '" selected>' + esc(r.subject) + '（此科目已停用）</option>' + opts;
+    }
+    var b = monthBounds(r.date);
     return '' +
       '<div class="actions" style="display:block">' +
-        '<label class="field"><span>日期</span><input type="date" data-f="date" value="' + esc(r.date) + '"></label>' +
+        '<label class="field"><span>日期</span><input type="date" data-f="date" value="' + esc(r.date) + '" min="' + b.min + '" max="' + b.max + '"></label>' +
         '<label class="field"><span>科目</span><select data-f="subject">' + opts + '</select></label>' +
         '<label class="field"><span>項目名稱</span><input type="text" data-f="name" value="' + esc(r.name) + '"></label>' +
         '<label class="field"><span>金額</span><input type="number" data-f="amount" inputmode="numeric" value="' + esc(r.amount) + '"></label>' +
@@ -105,6 +120,12 @@
       else patch[f] = input.value;
     });
     if (!(patch.amount > 0) || !patch.name.trim()) { window.alert('項目名稱要填，金額要大於 0。'); return; }
+    var orig = null;
+    window.App.State.rows.forEach(function (r) { if (r.id === id) orig = r; });
+    if (orig && patch.date && String(patch.date).slice(0, 7) !== String(orig.date).slice(0, 7)) {
+      window.alert('日期不能改到別的月份（收據編號與單號是跟著月份走的）。\n\n日期記錯月份的話，請把這筆「作廢」，再到正確的月份重新記一筆。');
+      return;
+    }
     return window.Busy.run(btn, function () {
       return window.Api.update(window.App.State.pass, id, patch).then(function (res) {
         window.App.State.rows.forEach(function (r, i) {
