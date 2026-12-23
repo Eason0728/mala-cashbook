@@ -418,6 +418,37 @@ def run_cloud(pw, engine, label, data):
         page.evaluate("() => { const c = window.Api.cloud; c.adminSave = window.__origSave; c.adminGet = window.__origGet; }")
         click(page, '#btn-set-back', 'cloud 設定頁回登記（逾時測試後）')
 
+        # 後端守門（fx1223 CASH）：日期要存在、不可跨月修改、已作廢不可再改／再作廢（作廢原因不被蓋掉）
+        fx = page.evaluate("""async () => {
+          const P = window.App.State.pass, M = window.App.State.month, Y = M.slice(0, 4), out = {};
+          const code = async (f) => { try { const r = await f(); return 'ok:' + (r.row ? r.row.id : ''); } catch (e) { return e.message; } };
+          const made = await window.Api.create(P, { date: M + '-10', kind: '支出', subject: '雜支', name: 'e2e 守門', amount: 100, hasInvoice: false });
+          const id = made.row.id, seq = made.row.seq;
+          out.badCreate = await code(() => window.Api.create(P, { date: '2031-02-31', kind: '支出', subject: '雜支', name: 'e2e 壞日期', amount: 1, hasInvoice: false }));
+          out.badUpdate = await code(() => window.Api.update(P, id, { date: M + '-32' }));
+          const other = Y + '-' + (M.slice(5) === '01' ? '02' : '01') + '-10';
+          out.cross = await code(() => window.Api.update(P, id, { date: other }));
+          out.kind = await code(() => window.Api.update(P, id, { kind: '收入' }));
+          out.subj = await code(() => window.Api.update(P, id, { subject: '不存在的科目X' }));
+          out.sameMonth = await code(() => window.Api.update(P, id, { date: M + '-12' }));
+          await window.Api.voidRow(P, id, '第一次原因');
+          out.updVoided = await code(() => window.Api.update(P, id, { amount: 999 }));
+          out.voidAgain = await code(() => window.Api.voidRow(P, id, '第二次原因'));
+          const now = (await window.Api.list(P, M)).rows.find((r) => r.id === id);
+          out.after = [now.amount, now.voidReason, now.date, now.seq === seq];
+          return out;
+        }""")
+        check('cloud 不存在的日期（新增）被後端擋下', fx['badCreate'] == 'BAD_INPUT', fx['badCreate'])
+        check('cloud 不存在的日期（修改）被後端擋下', fx['badUpdate'] == 'BAD_INPUT', fx['badUpdate'])
+        check('cloud 修改日期跨月被後端擋下', fx['cross'] == 'BAD_INPUT', fx['cross'])
+        check('cloud 修改收支別被後端擋下', fx['kind'] == 'BAD_INPUT', fx['kind'])
+        check('cloud 修改成清單外的科目被後端擋下', fx['subj'] == 'BAD_INPUT', fx['subj'])
+        check('cloud 同月內改日期仍可', fx['sameMonth'].startswith('ok:'), fx['sameMonth'])
+        check('cloud 已作廢的帳不可再改', fx['updVoided'] == 'BAD_INPUT', fx['updVoided'])
+        check('cloud 已作廢的帳不可再作廢', fx['voidAgain'] == 'BAD_INPUT', fx['voidAgain'])
+        check('cloud 作廢原因、日期、收據編號都沒被改動',
+              fx['after'][0] == 100 and fx['after'][1] == '第一次原因' and fx['after'][2] == page.evaluate("() => window.App.State.month") + '-12' and fx['after'][3], fx['after'])
+
         # 鎖定月：拒寫
         click(page, '#tabs [data-view="export"]', 'cloud 切到匯出頁')
         click(page, '#btn-lock', 'cloud 鎖定當月')
@@ -735,6 +766,58 @@ def run_list(page, data):
     page.wait_for_timeout(250)
     check('取消編輯不會改到資料',
           [r for r in rows_state(page) if r['id'] == target][0]['amount'] == new_amount)
+
+    # 修改表單的新行為（fx1223 CASH）：日期欄只能選這筆帳所在的月份；會計刪掉某科目後，舊帳修改時仍選著原科目
+    cand = [r for r in rows_state(page) if r['status'] != '作廢'][0]
+    ym = cand['date'][:7]
+    subj_key = 'incomeSubjects' if cand['kind'] == '收入' else 'expenseSubjects'
+    saved_subjects = page.evaluate("(k) => window.App.State.settings[k].slice()", subj_key)
+    page.evaluate("""([k, s]) => { const st = window.App.State.settings; st[k] = st[k].filter(x => x !== s);
+                                   window.ViewList.render(); }""", [subj_key, cand['subject']])
+    row_sel = '#entry-list .entry[data-id="%s"]' % cand['id']
+    if not page.evaluate("(s) => !!document.querySelector(s + '.open')", row_sel):
+        page.click(row_sel)
+        page.wait_for_timeout(250)
+    click(page, row_sel + ' [data-act="edit"]', '科目被刪後展開編輯')
+    page.wait_for_timeout(250)
+    form = row_sel + ' '
+    check('科目被會計刪掉後，修改表單仍選著原科目（不跳到第一個）',
+          val(page, form + '[data-f="subject"]') == cand['subject'], val(page, form + '[data-f="subject"]'))
+    sel_label = page.evaluate("(s) => { const e = document.querySelector(s); return e ? e.selectedOptions[0].textContent : ''; }",
+                              form + '[data-f="subject"]')
+    check('原科目標示「此科目已停用」', '此科目已停用' in sel_label, sel_label)
+    dmin = page.evaluate("(s) => document.querySelector(s).min", form + '[data-f="date"]')
+    dmax = page.evaluate("(s) => document.querySelector(s).max", form + '[data-f="date"]')
+    check('修改表單的日期欄只能選這筆帳所在的月份',
+          dmin == ym + '-01' and dmax[:7] == ym and int(dmax[8:]) >= 28, '%s ~ %s' % (dmin, dmax))
+    keep_amount = cand['amount'] + 11
+    page.fill(form + '[data-f="amount"]', str(keep_amount))
+    click(page, form + '[data-act="save"]', '科目被刪後儲存（科目不變）')
+    page.wait_for_timeout(900)
+    kept = [r for r in rows_state(page) if r['id'] == cand['id']][0]
+    check('存檔後科目沒被悄悄改掉', kept['subject'] == cand['subject'], '%s → %s' % (cand['subject'], kept['subject']))
+    check('存檔後金額已更新', kept['amount'] == keep_amount, kept['amount'])
+    # 把日期改到別的月份：前端擋下並說明，資料不動
+    page.click(row_sel)
+    page.wait_for_timeout(250)
+    click(page, row_sel + ' [data-act="edit"]', '改日期到別月前展開編輯')
+    page.wait_for_timeout(250)
+    msgs = []
+    page.once('dialog', lambda d: (msgs.append(d.message), d.accept()))
+    other = '%04d-%s-10' % (int(ym[:4]) - 1, ym[5:7])
+    page.fill(form + '[data-f="date"]', other)
+    click(page, form + '[data-act="save"]', '日期改到別月（被擋）')
+    page.wait_for_timeout(500)
+    check('日期改到別的月份：前端擋下並說明要作廢重記',
+          len(msgs) == 1 and '別的月份' in msgs[0] and '作廢' in msgs[0], msgs)
+    check('日期改到別的月份：資料沒被動到',
+          [r for r in rows_state(page) if r['id'] == cand['id']][0]['date'] == cand['date'])
+    click(page, form + '[data-act="cancel"]', '日期改別月被擋後取消編輯')
+    page.wait_for_timeout(250)
+    page.evaluate("([k, v]) => { window.App.State.settings[k] = v; window.ViewList.render(); }", [subj_key, saved_subjects])
+    if page.evaluate("(s) => !!document.querySelector(s + '.open')", row_sel):
+        page.click(row_sel + ' .body')   # 收合這一列（點在 .actions 上不會收合，所以點內文）
+        page.wait_for_timeout(250)
 
     # 作廢：合計要變、資料列要留著
     page.on('dialog', lambda d: d.accept('e2e 作廢原因'))

@@ -96,6 +96,8 @@
       db.rows.forEach(function (r) { if (r.id === id) row = r; });
       if (!row) return fail('NOT_FOUND');
       try { mockAssertOpen(db, monthOf(row.date)); } catch (e) { return fail(e.message); }
+      if (row.status === '作廢') return fail('BAD_INPUT');                                      // 與後端一致：已作廢不可改
+      if (patch.date && monthOf(patch.date) !== monthOf(row.date)) return fail('BAD_INPUT');   // 與後端一致：不可跨月改日期
       ['date', 'kind', 'subject', 'name', 'amount', 'hasInvoice'].forEach(function (k) {
         if (patch[k] !== undefined) row[k] = patch[k];
       });
@@ -109,6 +111,7 @@
       db.rows.forEach(function (r) { if (r.id === id) row = r; });
       if (!row) return fail('NOT_FOUND');
       try { mockAssertOpen(db, monthOf(row.date)); } catch (e) { return fail(e.message); }
+      if (row.status === '作廢') return fail('BAD_INPUT');   // 與後端一致：已作廢不可再作廢
       row.status = '作廢';
       row.voidedAt = nowISO();
       row.voidReason = reason || '';

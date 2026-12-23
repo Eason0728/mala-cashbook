@@ -15,6 +15,16 @@ const validAmount = (n) => Number.isSafeInteger(n) && n >= 1 && n <= 10000000;
 // subject／name：trim 後 1～100 字，否則 BAD_INPUT
 function cleanText(v) { const t = String(v === undefined || v === null ? '' : v).trim(); if (t.length < 1 || t.length > 100) throw E('BAD_INPUT'); return t; }
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+// 日期必須真的存在（2031-02-31、13 月、0000 年都不收）；年份限 2000～2100，與貨單系統一致
+function validDate(s) {
+  if (typeof s !== 'string' || !DATE_RE.test(s)) return false;
+  const y = Number(s.slice(0, 4)), m = Number(s.slice(5, 7)), d = Number(s.slice(8, 10));
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1) return false;
+  return d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+}
+// 單號＝YYYY-MM-NNN。序號 1～999 補成三位（既有單號格式不變）；1000 起自然變四位以上（2030-05-1000），不再回 000
+const idOf = (month, n) => month + '-' + (n < 1000 ? ('00' + n).slice(-3) : String(n));
+const ID_SCAN_LIMIT = 100000;   // 找空號最多試這麼多次，超過就回錯誤，絕不無窮迴圈
 
 // 稅額拆法：與前端 js/calc.js、Code.gs splitTax 完全一致
 function splitTax(amount, hasInvoice) {
@@ -90,10 +100,11 @@ function createActions({ db, cfg, now, auth, writePhoto, log }) {
       const hit = seen && db.prepare('SELECT * FROM rows WHERE id = ?').get(seen.row_id);
       if (hit) return { row: api(hit, false), frequent: frequentList(store), duplicate: true };   // 不再寫入、不再 bumpFrequent
     }
+    if (!validDate(req.date)) throw E('BAD_INPUT');
     const month = monthOf(req.date);
     assertOpen(store, month);
     if (!req.date || !req.subject || !req.name || !(Number(req.amount) > 0)) throw E('BAD_INPUT');
-    if (typeof req.date !== 'string' || !DATE_RE.test(req.date) || (req.kind !== '支出' && req.kind !== '收入')) throw E('BAD_INPUT');
+    if (req.kind !== '支出' && req.kind !== '收入') throw E('BAD_INPUT');
     const amountInt = Math.round(Number(req.amount));
     if (!validAmount(amountInt)) throw E('BAD_INPUT');
     const subject = cleanText(req.subject), name = cleanText(req.name);
@@ -102,9 +113,13 @@ function createActions({ db, cfg, now, auth, writePhoto, log }) {
     let seq = 0;
     monthRows.forEach((r) => { if (r.kind === req.kind && r.seq > seq) seq = r.seq; });
     const t = splitTax(amountInt, req.hasInvoice);
-    let n = monthRows.length + 1;
-    while (db.prepare('SELECT 1 FROM rows WHERE id = ?').get(month + '-' + ('00' + n).slice(-3))) n++;   // 日期被改到別月後單號可能撞號，往後找空號
-    const id = month + '-' + ('00' + n).slice(-3);
+    // 單號是全域主鍵（所有門市共用同一個月份前綴），往後找空號；第 1000 筆起單號變四位數，迴圈有上限
+    let n = monthRows.length + 1, tries = 0;
+    while (db.prepare('SELECT 1 FROM rows WHERE id = ?').get(idOf(month, n))) {
+      n++;
+      if (++tries > ID_SCAN_LIMIT) throw E('SERVER_ERROR');
+    }
+    const id = idOf(month, n);
 
     let photoUrl = '', photoFile = '', warning = null;
     if (req.photoBase64) {
@@ -141,16 +156,25 @@ function createActions({ db, cfg, now, auth, writePhoto, log }) {
 
   function update(req, store) {
     const target = findRow(store, req.id);
+    if (target.status === '作廢') throw E('BAD_INPUT');   // 已作廢的帳不可再改（作廢是留痕，不是草稿）
     assertOpen(store, monthOf(target.date));
     const date = req.date || target.date;
+    if (!validDate(date)) throw E('BAD_INPUT');
+    assertOpen(store, monthOf(date));   // 目標月份已鎖：先擋（LOCKED）
+    // 跨月修改一律擋：收據編號（#N）與單號前綴都跟月份綁在一起，悄悄搬家會讓新月份編號重複、原月份留下無痕跡的跳號。
+    // 要換月份請作廢這筆、到正確月份重記（作廢有留痕、新月份取新編號）。
+    if (monthOf(date) !== monthOf(target.date)) throw E('BAD_INPUT');
     const amount = req.amount !== undefined ? Math.round(Number(req.amount)) : target.amount;
     const hasInvoice = req.hasInvoice !== undefined ? !!req.hasInvoice : !!target.has_invoice;
-    assertOpen(store, monthOf(date));
     const kind = req.kind || target.kind;
-    if (typeof date !== 'string' || !DATE_RE.test(date) || !validAmount(amount) || (kind !== '支出' && kind !== '收入')) throw E('BAD_INPUT');
+    if (!validAmount(amount) || (kind !== '支出' && kind !== '收入')) throw E('BAD_INPUT');
+    if (kind !== target.kind) throw E('BAD_INPUT');   // 收支別不可改：科目與收據編號都跟收支別走
+    const subject = req.subject ? cleanText(req.subject) : target.subject;
+    // 科目要在目前設定的清單內；沒改科目（沿用原帳的科目）不查——會計刪掉或改名某科目後，舊帳仍可改其他欄位
+    if (subject !== target.subject && subjects(kind === '收入' ? 'income_subjects' : 'expense_subjects').indexOf(subject) < 0) throw E('BAD_INPUT');
     const t = splitTax(amount, hasInvoice);
     db.prepare('UPDATE rows SET date = ?, kind = ?, subject = ?, name = ?, amount = ?, has_invoice = ?, net = ?, tax = ? WHERE id = ?')
-      .run(date, kind, req.subject ? cleanText(req.subject) : target.subject, req.name ? cleanText(req.name) : target.name, amount, hasInvoice ? 1 : 0, t.net, t.tax, target.id);
+      .run(date, kind, subject, req.name ? cleanText(req.name) : target.name, amount, hasInvoice ? 1 : 0, t.net, t.tax, target.id);
     return { row: api(findRow(store, req.id), true) };
   }
 
@@ -158,6 +182,7 @@ function createActions({ db, cfg, now, auth, writePhoto, log }) {
   function voidRow(req, store) {
     const target = findRow(store, req.id);
     assertOpen(store, monthOf(target.date));
+    if (target.status === '作廢') throw E('BAD_INPUT');   // 已作廢不可再作廢：不蓋掉原本的原因與時間（與會計通道 adminVoid 一致）
     const reason = req.reason ? String(req.reason) : '';
     if (reason.length > 200) throw E('BAD_INPUT');
     db.prepare("UPDATE rows SET status = '作廢', voided_at = ?, void_reason = ? WHERE id = ?").run(stamp(), reason, target.id);
@@ -360,7 +385,8 @@ function createActions({ db, cfg, now, auth, writePhoto, log }) {
  * 2. frequent 依 last_used 由新到舊、再依 count 排序（舊版為試算表列序）。
  * 3. create/update 多檢查：date 必須 YYYY-MM-DD、kind 必須 支出／收入、update 的 amount 必須 >0，否則 BAD_INPUT（舊版會寫入髒資料）。
  * 4. lock 的 month 必須 YYYY-MM，否則 BAD_INPUT。
- * 5. 單號撞號時往後找空號（舊版 update 改月份後可能重複單號；此處 id 是主鍵不能重複）。
+ * 5. 單號撞號時往後找空號（id 是主鍵不能重複）；序號到 1000 起單號自然變四位數（舊版／先前版本會變 000 並無窮迴圈），找空號有上限。
+ *    update 不再允許跨月改日期、改收支別、改已作廢的帳；void 不可重複作廢；日期必須真的存在（2000～2100 年）；改成別的科目時要在設定清單內。
  * 6. 照片存本機 photos/<token>.jpg，網址由 PUBLIC_BASE 組成。
  * 7. 新增錯誤碼 AUTH_LOCKED／READONLY／SERVER_ERROR；舊版 BUSY_TRY_AGAIN 不再出現（單一行程依序處理）。
  */
