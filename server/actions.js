@@ -207,16 +207,19 @@ function createActions({ db, cfg, now, auth, writePhoto, log }) {
   const adminView = () => ({ store: storeName(), expenseSubjects: subjects('expense_subjects'), incomeSubjects: subjects('income_subjects') });
   function adminGet() { return adminView(); }   // 永不回任何通行碼或雜湊
   // 會計跨店查帳：只用管理通行碼。店別清單＝有帳或有月結的店＋光復
+  // 會計畫面上的店名（adminStores／adminList 的 name：下拉、提醒、匯出檔名；明細的 store 欄仍照 label）。代號＝營運系統的門市代號；沒列到的照舊顯示代號
+  const LIST_NAMES = { CF: '中央廚房', MZTGF: '墨竹亭光復', MZTJS: '墨竹亭金山', MZTLZL: '墨竹亭六張犁', MZTMC: '墨竹亭美村', MZTRG: '墨竹亭瑞光', MZTWX: '墨竹亭文心' };
+  const listName = (code) => (code !== LEGACY && Object.prototype.hasOwnProperty.call(LIST_NAMES, code) ? LIST_NAMES[code] : label(code));
   function adminStores() {
     const codes = new Set([LEGACY]);
     db.prepare('SELECT DISTINCT store FROM rows').all().forEach((r) => codes.add(r.store));
     db.prepare('SELECT DISTINCT store FROM locks').all().forEach((r) => codes.add(r.store));
-    return { stores: [...codes].filter((c) => STORE_CODE_RE.test(c)).sort((a, b) => (a === LEGACY ? -1 : b === LEGACY ? 1 : a < b ? -1 : 1)).map((c) => ({ code: c, name: label(c) })) };
+    return { stores: [...codes].filter((c) => STORE_CODE_RE.test(c)).sort((a, b) => (a === LEGACY ? -1 : b === LEGACY ? 1 : a < b ? -1 : 1)).map((c) => ({ code: c, name: listName(c) })) };
   }
   function adminList(req) {
     if (typeof req.store !== 'string' || !STORE_CODE_RE.test(req.store) || typeof req.month !== 'string' || !MONTH_RE.test(req.month)) throw E('BAD_INPUT');
     const lk = db.prepare("SELECT locked_by, locked_via FROM locks WHERE store = ? AND month = ? AND status = '鎖定'").get(req.store, req.month);
-    return { store: req.store, name: label(req.store), month: req.month, rows: rowsOfMonth(req.store, req.month).map((r) => api(r, true)), locked: !!lk,
+    return { store: req.store, name: listName(req.store), month: req.month, rows: rowsOfMonth(req.store, req.month).map((r) => api(r, true)), locked: !!lk,
       lockedBy: lk ? lk.locked_by || '' : '', lockedVia: lk ? lk.locked_via || '' : '' };
   }   // 永不回任何通行碼或雜湊
   function cleanSubjects(v) {
