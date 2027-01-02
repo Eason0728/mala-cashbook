@@ -1,270 +1,215 @@
-<title>現金帳登記指南</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>現金帳操作說明</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
-  :root {
-    --red: #E8380D;
-    --red-soft: #FDEEE9;
-    --gold: #FABE00;
-    --ink: #231815;
-    --muted: #7C736D;
-    --paper: #FFFDFB;
-    --card: #FFFFFF;
-    --line: #E9E2DB;
-    --ok: #2F7D4F;
-    --ok-soft: #EAF5EE;
-    --shot-frame: #DDD5CE;
-    --font: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --red: #FF6A45;
-      --red-soft: #3A1A12;
-      --gold: #FFCE3A;
-      --ink: #F3EDE9;
-      --muted: #A79C95;
-      --paper: #16110F;
-      --card: #211917;
-      --line: #362B27;
-      --ok: #6FCB92;
-      --ok-soft: #16281D;
-      --shot-frame: #3A2E29;
-    }
-  }
-  :root[data-theme="dark"] {
-    --red: #FF6A45;
-    --red-soft: #3A1A12;
-    --gold: #FFCE3A;
-    --ink: #F3EDE9;
-    --muted: #A79C95;
-    --paper: #16110F;
-    --card: #211917;
-    --line: #362B27;
-    --ok: #6FCB92;
-    --ok-soft: #16281D;
-    --shot-frame: #3A2E29;
-  }
+:root{color-scheme:light dark;--bg:light-dark(#fff,#161512);--ink:light-dark(#1c1a16,#f4f1ea);--mut:light-dark(#635e54,#b3ada0);--line:light-dark(#e2ded5,#3a372f);--hero:light-dark(#ffd54a,#f0c437);--card:light-dark(#fff,#211f1a);--soft:light-dark(#f6f3ec,#211f1a);--btn:#0b63ce;--blue:light-dark(#0b5bbf,#82b8ff);--red:light-dark(#c8201c,#ff8f86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(32px,5vw,60px) max(5vw,18px)}
+.in{max-width:1080px;margin:auto}
+a{color:var(--blue)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.15;font-weight:900;margin:0 0 12px;text-wrap:balance}
+h2{font-size:clamp(26px,4vw,34px);line-height:1.25;font-weight:900;margin:0 0 20px}
+p{margin:0 0 12px}
+.hero{background:var(--hero);color:#1c1a16}
+.hero p{font-size:18px;max-width:34em}.hero a{color:inherit;font-weight:700}
+.k{display:inline-block;background:var(--btn);color:#fff;border-radius:7px;padding:1px 10px;font-weight:700;font-size:.92em;white-space:nowrap}
 
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: var(--font);
-    font-size: 16px;
-    line-height: 1.75;
-    -webkit-text-size-adjust: 100%;
-  }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 72px; }
+/* 三格圖 */
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;list-style:none;margin:28px 0 0;padding:0}
+.three li{background:var(--card);color:var(--ink);border-radius:18px;padding:20px;display:flex;flex-direction:column}
+.three h3{font-size:22px;line-height:1.35;margin:16px 0 4px;font-weight:900}
+.three p{font-size:16px;margin:0}
+.pic{height:176px;border-radius:12px;background:var(--soft);display:grid;place-items:center;padding:14px;position:relative;overflow:hidden}
+.pic svg{width:100%;height:100%}
+.slip{width:100%;max-width:236px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;line-height:1.5;font-size:14px;box-shadow:0 3px 0 var(--line)}
+.slip b{display:block;font-size:16px}.slip .amt{font-size:25px;font-weight:900;line-height:1.35}
+.slip span{color:var(--mut)}
+.slip .k{display:block;text-align:center;color:#fff;font-size:15px;padding:6px;margin-top:10px}
+.stamp{position:absolute;right:16px;top:16px;border:3px solid var(--red);color:var(--red);border-radius:8px;padding:0 9px;font-weight:900;font-size:20px;transform:rotate(-9deg);background:var(--card)}
 
-  /* ── 開頭 ── */
-  header { padding: 40px 0 28px; border-bottom: 3px solid var(--red); margin-bottom: 36px; }
-  .eyebrow {
-    font-size: 12px; font-weight: 700; letter-spacing: .22em;
-    color: var(--red); margin: 0 0 10px;
-  }
-  h1 {
-    font-size: clamp(28px, 7vw, 40px); font-weight: 900; line-height: 1.25;
-    margin: 0 0 14px; text-wrap: balance; letter-spacing: -.01em;
-  }
-  .lede { font-size: 17px; color: var(--muted); margin: 0; max-width: 34em; }
+/* 三個提醒 */
+.care{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:0;padding:0;list-style:none}
+.care b{display:block;font-size:20px;line-height:1.4;color:var(--red);margin-bottom:6px}
 
-  .link-card {
-    margin-top: 26px; padding: 16px 18px;
-    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px;
-  }
-  .link-card .k { font-size: 13px; font-weight: 700; color: var(--muted); }
-  .link-card a {
-    font-size: 15px; font-weight: 700; color: var(--red);
-    text-decoration: none; border-bottom: 2px solid var(--red-soft);
-    word-break: break-all;
-  }
-  .link-card a:hover, .link-card a:focus-visible { border-bottom-color: var(--red); }
+/* 展開列 */
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px;margin-bottom:12px}.head h2{margin:0}
+button{font:inherit;font-size:16px;font-weight:700;color:var(--blue);background:none;border:0;min-height:44px;padding:0 4px;cursor:pointer}
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;padding:12px 4px;font-size:20px;font-weight:700;line-height:1.4;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:11px;height:11px;border:solid var(--mut);border-width:0 3px 3px 0;transform:translateY(-3px) rotate(45deg);margin-right:8px}
+[open]>summary::after{transform:translateY(3px) rotate(225deg)}
+summary:hover{color:var(--blue)}
+.body{padding:2px 4px 26px;max-width:46em}
+.body ol{list-style:none;counter-reset:n;margin:0 0 14px;padding:0}
+.body ol li{counter-increment:n;display:block;position:relative;padding:3px 0 9px 46px}
+.body ol li::before{content:counter(n);position:absolute;left:0;top:3px;width:30px;height:30px;border-radius:50%;background:var(--hero);color:#1c1a16;display:grid;place-items:center;font-weight:900;font-size:16px}
+.body ul{margin:0 0 14px;padding-left:1.2em}.body li{margin:0}.body ul li{margin-bottom:6px}
+.body h3{font-size:18px;margin:20px 0 6px}
+.warn{background:var(--soft);border-radius:12px;padding:12px 16px;margin:0 0 12px}.warn b{color:var(--red)}
+dl{margin:0;display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr)}
+dt,dd{margin:0;padding:11px 0;border-top:1px solid var(--line)}dt{font-weight:700;padding-right:20px}
+dl>dt:first-child,dl>dt:first-child+dd{border:0}
+.wide{max-width:none}
+footer{color:var(--mut);font-size:15px;background:var(--soft)}
+@media(max-width:820px){.three{grid-template-columns:minmax(0,1fr);gap:12px}.three li{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);column-gap:18px;align-content:center;padding:14px}.three .pic{grid-row:1/3;height:168px;padding:8px}.three h3{align-self:end;margin:0 0 4px}.care{grid-template-columns:minmax(0,1fr);gap:20px}}
+@media(max-width:560px){.three li{display:flex}.three h3{align-self:start;margin-top:12px}.three .pic{width:100%}dl{grid-template-columns:minmax(0,1fr)}dt{padding-bottom:0}dd{border:0;padding-top:2px}}
 
-  /* ── 區塊 ── */
-  section { margin: 0 0 52px; }
-  h2 {
-    font-size: 21px; font-weight: 900; margin: 0 0 6px;
-    display: flex; align-items: baseline; gap: 10px;
-  }
-  h2 .n {
-    font-size: 13px; font-weight: 900; color: var(--ink);
-    background: var(--gold); border-radius: 6px;
-    padding: 2px 8px; line-height: 1.5; flex: none;
-    font-variant-numeric: tabular-nums;
-  }
-  .sub { color: var(--muted); font-size: 15px; margin: 0 0 22px; }
-
-  /* ── 步驟 ── */
-  .step { display: grid; gap: 16px; margin-bottom: 28px; }
-  @media (min-width: 640px) {
-    .step { grid-template-columns: 280px 1fr; gap: 24px; align-items: start; }
-  }
-  .shot {
-    margin: 0; border: 1px solid var(--shot-frame); border-radius: 12px;
-    overflow: hidden; background: var(--card); line-height: 0;
-  }
-  .shot img { width: 100%; height: auto; display: block; }
-  .step-body h3 { font-size: 17px; font-weight: 700; margin: 0 0 8px; }
-  .step-body p { margin: 0 0 10px; }
-  .step-body p:last-child { margin-bottom: 0; }
-  .step-body strong { color: var(--red); font-weight: 700; }
-
-  /* ── 三種情況 ── */
-  .cases { display: grid; gap: 12px; margin-top: 18px; }
-  .case {
-    display: grid; grid-template-columns: auto 1fr; gap: 14px;
-    padding: 15px 17px; background: var(--card);
-    border: 1px solid var(--line); border-radius: 12px;
-  }
-  .case .when {
-    font-size: 13px; font-weight: 700; color: var(--muted);
-    white-space: nowrap; padding-top: 2px;
-  }
-  .case .what { margin: 0; }
-  .case .what b { color: var(--red); }
-
-  /* ── 提醒 ── */
-  .note {
-    padding: 18px 20px; border-radius: 12px;
-    background: var(--red-soft); border-left: 4px solid var(--red);
-  }
-  .note.calm { background: var(--ok-soft); border-left-color: var(--ok); }
-  .note p { margin: 0 0 8px; }
-  .note p:last-child { margin-bottom: 0; }
-  .note b { font-weight: 700; }
-
-  ul.plain { margin: 12px 0 0; padding-left: 20px; }
-  ul.plain li { margin-bottom: 8px; }
-  ul.plain li::marker { color: var(--red); }
-
-  footer {
-    margin-top: 12px; padding-top: 24px; border-top: 1px solid var(--line);
-    color: var(--muted); font-size: 14px;
-  }
-  a:focus-visible, .shot:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+/* 截圖：放在展開段的步驟下面 */
+figure{margin:14px 0 18px}figure img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:12px}
+figcaption{color:var(--mut);font-size:15px;margin-top:6px}
+.scroll{overflow-x:auto}.body table{border-collapse:collapse;width:100%;font-size:16px}.body th,.body td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-top:1px solid var(--line)}
+@media print{summary::after,button{display:none}}
 </style>
 
-<div class="wrap">
+<header class="band hero"><div class="in">
+<h1>花了錢、收到錢，當天用手機記一筆</h1>
+<p>月底會計自己匯出，不用抄紙本、也不用等你交表。打開 <a href="https://eason0728.github.io/mala-cashbook/" target="_blank" rel="noopener">eason0728.github.io/mala-cashbook</a>（麻的小辛辣・新竹光復店）。</p>
+<ol class="three">
+<li><div class="pic"><div class="slip"><b>示範肉品行</b><span>科目自動帶入：食材</span></div></div>
+<h3>1. 打廠商或品項</h3><p>打過的點一下就帶進去。</p></li>
+<li><div class="pic"><div class="slip"><span>金額</span><div class="amt">1,890</div><span>收據／無發票　或　統一發票</span></div></div>
+<h3>2. 打總金額、選單據</h3><p>照收據上的總金額打。</p></li>
+<li><div class="pic"><div class="slip"><b>示範肉品行</b><span>收據編號 3</span><div class="k">送出這一筆</div></div><span class="stamp">已記錄</span></div>
+<h3>3. 按送出</h3><p>看到收據編號就成功了。</p></li>
+</ol>
+</div></header>
 
-<header>
-  <p class="eyebrow">麻的小辛辣・新竹光復店</p>
-  <h1>現金帳登記指南</h1>
-  <p class="lede">店裡當天花的錢、收到的錢，用手機記一筆就好。月底會計自己匯出，不用再抄紙本、也不用等你交表。</p>
-  <div class="link-card">
-    <span class="k">網址</span>
-    <a href="https://eason0728.github.io/mala-cashbook/">eason0728.github.io/mala-cashbook</a>
-  </div>
-</header>
+<main>
+<section class="band"><div class="in">
+<h2>只要記住三件事</h2>
+<ul class="care">
+<li><b>送出中不要連按</b>連按會記成兩筆。等太久、不確定有沒有記到，先到「本月清單」看，不要直接再按。</li>
+<li><b>只記現金</b>刷卡、LINE Pay、街口、外送平台的錢都不要記，記了會重複算。</li>
+<li><b>收據正本要留著</b>線上記了一筆，紙本收據還是照舊交給會計。</li>
+</ul>
+</div></section>
 
-<section>
-  <h2><span class="n">1</span>第一次：把它放到手機桌面</h2>
-  <p class="sub">做一次就好，之後跟一般 App 一樣點圖示就開。</p>
-  <div class="step">
-    <figure class="shot"><img src="{{login}}" alt="登入畫面：品牌 logo 與通行碼輸入欄"></figure>
-    <div class="step-body">
-      <h3>用 Safari 或 Chrome 開網址</h3>
-      <p>開啟後按下方的<strong>分享</strong>，選<strong>加入主畫面</strong>。桌面會出現紅底寫著「支出」的圖示。</p>
-      <p>第一次要輸入<strong>通行碼</strong>（跟主管拿）。輸入過一次就會記住，之後開啟直接進去。</p>
-    </div>
-  </div>
-</section>
+<section class="band" style="padding-top:0"><div class="in" id="tasks">
+<div class="head"><h2>你現在要做什麼？</h2><button id="all" type="button">全部展開</button></div>
 
-<section>
-  <h2><span class="n">2</span>每天：記一筆</h2>
-  <p class="sub">拿到收據就記，不要累積到月底。三個欄位而已。</p>
+<details id="add" open><summary>記一筆支出或收入</summary><div class="body">
+<ol>
+<li>選「支出」或「收入」，看一下日期。</li>
+<li>打「項目名稱」（廠商或品項），下面出現的常用項目點一下就帶入。</li>
+<li>確認「科目」，「金額」打收據上的總金額。</li>
+<li>單據選「收據／無發票」或「統一發票」，需要就拍「收據照片」。</li>
+<li>按 <span class="k">送出這一筆</span>，看到「已記錄」和收據編號。</li>
+</ol>
+{{fig_entry}}
+<ul>
+<li>科目會依過去紀錄自動帶入（例如肉品行＝食材），不對可以改。新項目要自己選一次科目，送出後就記起來。</li>
+<li>未稅和稅額系統自己算，你不用算。</li>
+<li>送出後日期會留著，可以直接接著記下一筆。</li>
+<li>拿到收據就記，不要累積到月底。<b>當月的帳要當月記完。</b></li>
+</ul>
+{{fig_done}}</div></details>
 
-  <div class="step">
-    <figure class="shot"><img src="{{name}}" alt="項目名稱欄位下方出現常用廠商標籤，科目自動帶入食材"></figure>
-    <div class="step-body">
-      <h3>先打廠商或品項</h3>
-      <p>打過的廠商會出現在下面，<strong>點一下就帶進去</strong>，不用整串重打。</p>
-      <p>科目會<strong>自己跳出來</strong>（例如吉順行＝食材），不對的話可以改。第一次用的新廠商會提醒你自己選一次，選過之後它就記住了。</p>
-    </div>
-  </div>
+<details id="first"><summary>第一次用：放到手機桌面</summary><div class="body">
+<ol>
+<li>用 Safari 或 Chrome 開網址。</li>
+<li>按下方的「分享」，選「加入主畫面」。桌面會出現紅底寫著「支出」的圖示。</li>
+<li>輸入通行碼（跟主管拿），按 <span class="k">進入</span>。</li>
+</ol>
+<p>通行碼輸入過一次就會記住，之後點圖示直接進去。做一次就好。</p></div></details>
 
-  <div class="step">
-    <figure class="shot"><img src="{{amount}}" alt="金額欄位與收據／統一發票的切換，下方顯示未稅與稅額"></figure>
-    <div class="step-body">
-      <h3>打金額，選有沒有發票</h3>
-      <p>照收據上的<strong>總金額</strong>打就好。</p>
-      <p>拿到的是<strong>統一發票</strong>就切「統一發票」，是收據就維持「收據／無發票」。未稅和稅額系統自己算，<strong>你不用算</strong>。</p>
-    </div>
-  </div>
+<details id="fix"><summary>記錯了，要改或作廢</summary><div class="body">
+<p><b>還沒送出：</b>直接改欄位，或按「清空重填」，什麼都不會留下。</p>
+<ol>
+<li>已經送出：按上面的「本月清單」，點那一列展開。</li>
+<li>要改按 <span class="k">修改</span>，改完按「儲存修改」。</li>
+<li>整筆是錯的按 <span class="k">作廢</span>，按確定。原因可以不填。</li>
+</ol>
+{{fig_open}}
+<p class="warn"><b>作廢之後畫面上不能復原。</b>跳出「作廢原因」時按取消，一樣會作廢。要記就重新記一筆。</p>
+<ul>
+<li>作廢不是刪除：那筆留在帳上、標「已作廢」，只是不算進金額，也不會匯給會計。跟紙本一樣劃掉不撕掉，月底對不起來時查得到。</li>
+<li>支出記成收入（或反過來）：作廢，重新記一筆。</li>
+<li>同一筆記了兩次：自己作廢其中一筆，記得跟主管說一聲。</li>
+<li>鎖定的月份不能改、也不能作廢。</li>
+</ul></div></details>
 
-  <div class="step">
-    <figure class="shot"><img src="{{done}}" alt="送出後顯示已記錄的綠色訊息與收據編號"></figure>
-    <div class="step-body">
-      <h3>按送出，看到收據編號就成功了</h3>
-      <p>按下去會顯示<strong>送出中幾秒</strong>，這時候<strong>不要連按</strong>——連按會記成兩筆。</p>
-      <p>成功後上面會出現綠色的「已記錄」和<strong>收據編號</strong>。日期會留著，可以直接接著記下一筆。</p>
-    </div>
-  </div>
-</section>
+<details id="unsure"><summary>不確定剛才那筆有沒有記進去</summary><div class="body">
+<ol>
+<li>先看畫面上的訊息，對照下面「看到這些字」。</li>
+<li>按「本月清單」找那一筆。</li>
+<li>確定沒有，才重新送出。</li>
+</ol></div></details>
 
-<section>
-  <h2><span class="n">3</span>記錯了怎麼辦</h2>
-  <p class="sub">看你在哪個階段發現的，處理方式不一樣。</p>
-  <div class="step">
-    <figure class="shot"><img src="{{open}}" alt="本月清單中點開一列後出現修改與作廢兩個按鈕"></figure>
-    <div class="step-body">
-      <div class="cases">
-        <div class="case">
-          <span class="when">還沒送出</span>
-          <p class="what">直接改欄位，或按<b>清空重填</b>。什麼都不會留下。</p>
-        </div>
-        <div class="case">
-          <span class="when">已經送出</span>
-          <p class="what">到<b>本月清單</b>，<b>點那一列</b>展開，按<b>修改</b>。</p>
-        </div>
-        <div class="case">
-          <span class="when">整筆是錯的</span>
-          <p class="what">同樣點開那一列，按<b>作廢</b>。</p>
-        </div>
-      </div>
-      <div class="note calm" style="margin-top:16px">
-        <p><b>作廢不是刪除。</b>那一筆會留在帳上、標成「已作廢」，只是不算進金額也不會匯給會計。</p>
-        <p>這是刻意的——跟紙本一樣是劃掉不是撕掉，月底對不起來時查得到發生過什麼。</p>
-      </div>
-    </div>
-  </div>
-</section>
+<details id="help"><summary>這些狀況找主管</summary><div class="body"><ul>
+<li>科目裡沒有你要的分類：不要硬塞到「雜支」，講一聲就可以加。</li>
+<li>登入不了、或一直轉圈。</li>
+<li>要改的是已經鎖定的月份。</li>
+<li>同一筆不小心記了兩次（自己作廢一筆後說一聲）。</li>
+<li>有問題直接問主管，不要自己想辦法改帳。</li>
+</ul></div></details>
 
-<section>
-  <h2><span class="n">4</span>月底：會計的事</h2>
-  <p class="sub">你不用做什麼，知道會發生什麼就好。</p>
-  <div class="step">
-    <figure class="shot"><img src="{{export}}" alt="匯出畫面：選月份下載 Excel，以及月結鎖定按鈕"></figure>
-    <div class="step-body">
-      <h3>會計自己匯出，然後鎖定</h3>
-      <p>會計選好月份按下載，就會拿到當月的 Excel。作廢的不會出現在裡面。</p>
-      <p>匯完之後會計會<strong>鎖定那個月</strong>。鎖定後那個月就不能再新增或修改了，畫面會直接告訴你。<strong>所以當月的帳要當月記完。</strong></p>
-    </div>
-  </div>
-</section>
+<details id="month"><summary>月底與鎖定</summary><div class="body">
+<p>店長不用做什麼。會計匯出當月的帳之後會<b>鎖定那個月</b>。</p>
+<ul>
+<li>鎖定後這個月不能再新增、修改或作廢，畫面會直接告訴你。</li>
+<li>會計鎖的月份，只有會計能解鎖。</li>
+<li>畫面寫「請先在『匯出』頁解除鎖定」時，先找主管，不要自己解鎖。</li>
+</ul></div></details>
 
-<section>
-  <h2><span class="n">5</span>這幾種狀況找主管</h2>
-  <ul class="plain">
-    <li><b>科目裡沒有你要的分類</b>——不要硬塞到「雜支」，講一聲就可以加。</li>
-    <li><b>登入不了、或一直轉圈</b>。</li>
-    <li><b>要改的是已經鎖定的月份</b>。</li>
-    <li><b>同一筆不小心記了兩次</b>——自己作廢掉其中一筆就行，但記得說一聲。</li>
-  </ul>
-</section>
+<details id="acct"><summary>會計：查帳、匯出、鎖月</summary><div class="body">
+<p>到管理系統「財務部門」的「收支管理」。要有「收支管理」權限（財務部門預設有）。</p>
+<ol>
+<li>按「收支明細」，選門市和月份核對。</li>
+<li>按「匯出 Excel」分頁，再按 <span class="k">匯出 Excel</span>。</li>
+<li>按「月結鎖定」，在那個月按 <span class="k">鎖定</span>，確認。</li>
+</ol>
+<ul>
+<li>作廢的帳不會出現在匯出的檔案裡。檔名是「現金收支_店名_月份.xlsx」。</li>
+<li>店長已經鎖的月份，按「改為會計鎖定」接手，之後店長不能自己解鎖。</li>
+<li>解鎖要確認兩次，會留下紀錄。解鎖後店長可以改那個月的帳。</li>
+<li>會計要作廢：在「收支明細」點那一列，按「作廢這一筆」，原因必填（200 字內）。鎖定的月份不能作廢。</li>
+<li>科目清單在「會計科目」分頁改。</li>
+</ul></div></details>
+</div></section>
 
-<section>
-  <div class="note">
-    <p><b>只記現金。</b>刷卡、LINE Pay、街口、外送平台的錢都不要記進來——那些走另外的系統，記進來會重複算。</p>
-    <p><b>收據還是要留著。</b>線上記一筆不代表紙本可以丟，實體收據照舊交給會計。</p>
-  </div>
-</section>
+<section class="band" style="padding-top:0"><div class="in" id="words">
+<h2>看到這些字，怎麼辦？</h2>
 
-<footer>
-  畫面示範用的是假資料，金額與廠商都不是真的帳。<br>
-  有問題直接問主管，不要自己在試算表上改。
-</footer>
+<details><summary>登入、打開的時候</summary><div class="body wide"><dl>
+<dt>通行碼不對</dt><dd>跟主管確認通行碼（可能剛換過）。</dd>
+<dt>通行碼錯太多次，已暫時鎖住</dt><dd>10 分鐘後再試。</dd>
+<dt>這是上次的資料，更新中…</dt><dd>可以照常記帳，等它更新完數字才是新的。</dd>
+<dt>連不上後端…現在記的帳送不出去</dt><dd>先不要記，收據留著，恢復後再記；一直不行告訴主管。</dd>
+<dt>系統已更新／有新版，請把畫面完全關掉再重開</dt><dd>把 app 完全關掉再打開。</dd>
+<dt>現金帳已搬進門市營運系統</dt><dd>改用門市營運系統登入。</dd>
+</dl></div></details>
 
-</div>
+<details><summary>送出、修改的時候</summary><div class="body wide"><dl>
+<dt>日期、項目名稱、金額都要填</dt><dd>補齊再送，金額要大於 0。</dd>
+<dt>這筆其實已經記進去了</dt><dd>不用再按一次。</dd>
+<dt>已經確認這筆沒有送出去</dt><dd>再按一次。</dd>
+<dt>等太久了，這次可能沒送出去</dt><dd>先到「本月清單」確認，不要直接再按一次。</dd>
+<dt>等太久了…無法確認這筆有沒有記進去</dt><dd>稍後到「本月清單」看過，再決定要不要重記。</dd>
+<dt>收據照片沒有存成功</dt><dd>帳已經記下了，紙本收據留著。</dd>
+<dt>照片太大了／這張照片讀不到</dt><dd>重拍或換一張；也可以先不拍。</dd>
+<dt>系統維護中，暫時只能查不能記</dt><dd>稍後再試。</dd>
+<dt>這個月已經結帳鎖定</dt><dd>不能新增或修改，要改找主管。</dd>
+<dt>這個月是會計鎖的，請找會計解鎖</dt><dd>找會計。</dd>
+<dt>後端出錯了</dt><dd>再試一次。</dd>
+<dt>後端沒有回正常資料</dt><dd>告訴資訊部。</dd>
+</dl></div></details>
+</div></section>
+</main>
+<footer class="band" style="padding-block:24px"><div class="in">圖中的廠商與金額是範例，不是真的帳。依 2027 年 1 月 2 日的系統畫面整理，若和畫面不同，請以系統為準並告訴資訊部。</div></footer>
+<script>
+/* 操作說明共用：全部展開／收合、網址 #id 自動展開並捲到該段 */
+'use strict';
+{
+const all=document.getElementById('all'),list=[...document.querySelectorAll('details')];
+const sync=()=>{all.textContent=list.every(d=>d.open)?'全部收合':'全部展開'};
+all.addEventListener('click',()=>{const o=!list.every(d=>d.open);list.forEach(d=>{d.open=o});sync()});
+list.forEach(d=>d.addEventListener('toggle',sync));
+const go=()=>{const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));if(!t)return;for(let d=t.closest('details');d;d=d.parentElement.closest('details'))d.open=true;t.scrollIntoView()};
+addEventListener('hashchange',go);go();
+}
+</script>

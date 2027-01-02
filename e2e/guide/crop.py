@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""把整頁截圖裁成聚焦片段，轉成 base64 供圖解網頁內嵌。"""
+"""把整頁截圖裁成聚焦片段，轉成 base64 供操作說明內嵌。"""
 from PIL import Image
 import base64, io, json, os
 
-SRC = os.path.expanduser('~/mala-cashbook/e2e/guide')
+SRC = os.path.dirname(os.path.abspath(__file__))
+TMP = os.environ.get('GUIDE_TMP', '/tmp')
 
 # (輸出名, 來源檔, 上, 下)  —— 原圖 780x1688
 CROPS = [
@@ -27,5 +28,5 @@ for name, src, top, bottom in CROPS:
     out[name] = base64.b64encode(buf.getvalue()).decode()
     print('%-8s %s  %d×%d  %d KB' % (name, src, im.width, im.height, len(out[name]) // 1024))
 
-json.dump(out, open('/tmp/guide_imgs.json', 'w'))
+json.dump(out, open(os.path.join(TMP, 'guide_imgs.json'), 'w'))
 print('總計 %d KB' % (sum(len(v) for v in out.values()) // 1024))
